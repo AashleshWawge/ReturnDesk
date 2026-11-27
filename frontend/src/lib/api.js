@@ -14,6 +14,11 @@ export function extractErrorMessage(err) {
   return 'Something went wrong. Please try again.';
 }
 
+export async function checkHealth(timeout = 45000) {
+  const { data } = await api.get('/health', { timeout });
+  return Boolean(data?.ok);
+}
+
 export async function fetchRequests(params) {
   const { data } = await api.get('/requests', { params });
   return data;

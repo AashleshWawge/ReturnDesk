@@ -6,7 +6,7 @@ ReturnDesk is a support tool for handling product returns and replacements. It i
 
 * **Backend API:** https://returndesk-7bkh.onrender.com
 
-*Note: The backend runs on Render's free plan. If it has been idle for a while, the first request may take a few seconds to wake up.*
+*Note: The backend runs on Render's free plan. If it has been idle for a while, the first request may take a few seconds to wake up. You can also click the **API Status / Wake** button in the top header to ping `/api/health` and wake the backend.*
 
 ## Tech Stack
 
@@ -105,6 +105,6 @@ npm run dev
 
 ## What Is Done, What Is Next & Time Spent
 
-* **Done:** Two-table PostgreSQL schema and migrations, seed script (35 requests and 26 notes), Express API with all 5 business rules enforced, server-side search/filter/sort/pagination, responsive UI that works down to `375px`, and live deployment on Vercel, Render, and Neon.
+* **Done:** Two-table PostgreSQL schema and migrations, seed script (35 requests and 26 notes), Express API with all 5 business rules enforced, server-side search/filter/sort/pagination, responsive UI that works down to `375px` (including a header **API Status / Wake** button for `/api/health`), and live deployment on Vercel, Render, and Neon.
 
 * **Time spent:** \~5 hours.

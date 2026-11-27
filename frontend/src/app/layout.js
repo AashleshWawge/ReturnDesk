@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import BackendStatusButton from '@/components/BackendStatusButton';
 import './globals.css';
 
 export const metadata = {
@@ -21,12 +22,15 @@ export default function RootLayout({ children }) {
               </span>
               <span>ReturnDesk</span>
             </Link>
-            <Link
-              href="/requests/new"
-              className="inline-flex items-center rounded-lg bg-zinc-900 px-3.5 py-2 text-sm font-medium text-white transition hover:bg-zinc-800"
-            >
-              + New Request
-            </Link>
+            <div className="flex items-center gap-2">
+              <BackendStatusButton />
+              <Link
+                href="/requests/new"
+                className="inline-flex items-center rounded-lg bg-zinc-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-zinc-800 sm:px-3.5 sm:text-sm whitespace-nowrap"
+              >
+                + New Request
+              </Link>
+            </div>
           </div>
         </header>
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</main>
