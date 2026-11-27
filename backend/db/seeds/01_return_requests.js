@@ -188,7 +188,7 @@ const SEED_REQUESTS = [
     daysAgo: 9,
     notes: [
       { author: 'Maya (Desk)', body: 'Verified transit damage via courier manifest.' },
-      { author: 'Maya (Desk)', body: 'Approved full refund of $49.99.' },
+      { author: 'Maya (Desk)', body: 'Approved full refund of ₹49.99.' },
     ],
   },
   {

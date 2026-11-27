@@ -48,6 +48,18 @@ function validateQuantity(quantity) {
   return qty;
 }
 
+const GMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@gmail\.com$/i;
+
+function validateGmail(value) {
+  const email = requireNonEmptyString(value, 'customer_contact');
+  if (!GMAIL_REGEX.test(email)) {
+    throw new AppError(422, 'VALIDATION_ERROR', 'Customer contact must be a valid @gmail.com address.', {
+      field: 'customer_contact',
+    });
+  }
+  return email.toLowerCase();
+}
+
 async function findActiveRequestOrThrow(id, queryBuilder = db) {
   const row = await queryBuilder('return_requests')
     .where({ id })
@@ -202,7 +214,7 @@ async function listRequests(query = {}) {
 
 async function createRequest(payload = {}) {
   const customer_name = requireNonEmptyString(payload.customer_name, 'customer_name');
-  const customer_contact = requireNonEmptyString(payload.customer_contact, 'customer_contact');
+  const customer_contact = validateGmail(payload.customer_contact);
   const order_number = requireNonEmptyString(payload.order_number, 'order_number');
   const item_name = requireNonEmptyString(payload.item_name, 'item_name');
   const quantity = validateQuantity(payload.quantity);
@@ -266,7 +278,7 @@ async function updateRequest(rawId, payload = {}) {
       updates.customer_name = requireNonEmptyString(payload.customer_name, 'customer_name');
     }
     if (payload.customer_contact !== undefined) {
-      updates.customer_contact = requireNonEmptyString(payload.customer_contact, 'customer_contact');
+      updates.customer_contact = validateGmail(payload.customer_contact);
     }
     if (payload.order_number !== undefined) {
       updates.order_number = requireNonEmptyString(payload.order_number, 'order_number');
