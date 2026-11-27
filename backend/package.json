@@ -9,8 +9,7 @@
     "db:migrate": "knex migrate:latest",
     "db:rollback": "knex migrate:rollback",
     "db:seed": "knex seed:run",
-    "db:reset": "knex migrate:rollback --all && knex migrate:latest && knex seed:run",
-    "test": "jest --runInBand"
+    "db:reset": "knex migrate:rollback --all && knex migrate:latest && knex seed:run"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -20,8 +19,6 @@
     "pg": "^8.16.0"
   },
   "devDependencies": {
-    "jest": "^29.7.0",
-    "nodemon": "^3.1.10",
-    "supertest": "^7.1.0"
+    "nodemon": "^3.1.10"
   }
 }
