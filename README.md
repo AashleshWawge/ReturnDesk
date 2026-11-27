@@ -1,88 +1,110 @@
 # ReturnDesk
 
-A full-stack returns and replacements support desk built with **Next.js (App Router)**, **Tailwind CSS**, **Express**, **Knex.js**, and **PostgreSQL (Neon)**.
+ReturnDesk is a support tool for handling product returns and replacements. It is built with **Next.js (App Router)**, **Tailwind CSS**, **Express**, **Knex.js**, and **PostgreSQL (Neon)**.
 
-* **Live Application:** https://return-desk-lac.vercel.app/
+* **Live App:** https://return-desk-lac.vercel.app/
+
 * **Backend API:** https://returndesk-7bkh.onrender.com
 
----
+*Note: The backend runs on Render's free plan. If it has been idle for a while, the first request may take a few seconds to wake up.*
 
 ## Tech Stack
 
-* **Frontend:** Next.js (App Router), React, Tailwind CSS, Axios (deployed on **Vercel**)
-* **Backend:** Node.js, Express, Knex.js, `pg` (deployed on **Render**)
-* **Database:** PostgreSQL (hosted on **Neon**)
+* **Frontend:** Next.js (App Router), React, Tailwind CSS, Axios (hosted on Vercel)
 
----
+* **Backend:** Node.js, Express, Knex.js, `pg` (hosted on Render)
 
-## Setup From a Clean Machine
+* **Database:** PostgreSQL (hosted on Neon)
 
-### Prerequisites
-* Node.js (v18+)
-* PostgreSQL (local instance or Neon `DATABASE_URL`)
+## How to Run Locally
 
-### 1. Clone the Repository
-```bash
+### What You Need
+
+* Node.js (v18 or higher)
+
+* PostgreSQL (local setup or a Neon `DATABASE_URL`)
+
+### 1. Clone the Project
+
+```
 git clone https://github.com/AashleshWawge/ReturnDesk.git
 cd ReturnDesk
+
 ```
 
-### 2. Backend & Database Setup
-```bash
+### 2. Set Up the Backend and Database
+
+```
 cd backend
 npm install
 cp .env.example .env
-```
-Update `backend/.env` with your PostgreSQL connection string (`DATABASE_URL` and optional `DATABASE_URL_UNPOOLED` for migrations) or local `DB_*` credentials. If running locally, create the database first:
-```bash
-createdb -U postgres returndesk
-```
-Run migrations and seed the database (populates 35 return requests across all statuses and reasons, with notes):
-```bash
-npm run db:migrate
-npm run db:seed
-```
-Start the backend server (runs on `http://localhost:5000`):
-```bash
-npm run dev
+
 ```
 
-### 3. Frontend Setup
-In a new terminal:
-```bash
+Open `backend/.env` and fill in your database details. All required variables are listed in `backend/.env.example` (`PORT`, `NODE_ENV`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSL`, `CORS_ORIGIN`).
+
+If you are using a local PostgreSQL database, create it first:
+
+```
+createdb -U postgres returndesk
+
+```
+
+Run the database migrations and seed script (this adds 35 sample return requests across all statuses and reasons, plus 26 notes):
+
+```
+npm run db:migrate
+npm run db:seed
+
+```
+
+`npm run db:seed` clears existing rows and resets IDs inside a transaction, so you can safely run it again anytime.
+
+Start the backend server (`http://localhost:5000`):
+
+```
+npm run dev
+
+```
+
+### 3. Set Up the Frontend
+
+Open a new terminal window:
+
+```
 cd frontend
 npm install
 cp .env.example .env.local
+
 ```
-Ensure `NEXT_PUBLIC_API_URL=http://localhost:5000/api` is set in `frontend/.env.local`, then start the frontend (runs on `http://localhost:3000`):
-```bash
+
+Make sure `NEXT_PUBLIC_API_URL=http://localhost:5000/api` is set in `frontend/.env.local` (see `frontend/.env.example`), then start the frontend (`http://localhost:3000`):
+
+```
 npm run dev
+
 ```
 
----
+## Key Design Choices
 
-## Design Decisions
+* **Two database tables (`return_requests` and `request_notes`):** Since this app does not have a separate store catalog or order system, I kept the database simple with two tables. `return_requests` stores the return details as they were entered at the time, and `request_notes` stores notes in a separate table with `ON DELETE RESTRICT` so notes stay in order and cannot be edited, deleted, or left without a parent request.
 
-* **Two-table schema (`return_requests` + `request_notes`):** `return_requests` stores the lifecycle state and snapshot customer/order/item details, while `request_notes` is an append-only child table with `ON DELETE RESTRICT` so notes are never edited, deleted, or orphaned.
-* **Database + Server Rule Enforcement:**
-  * All 5 business rules (strict status transitions, approval resolution/refund validation, one live request per order + item, post-decision edit lock, and soft-delete rules) are enforced in `backend/services/requestService.js`.
-  * Rule 3 is also enforced at the database level via a PostgreSQL partial unique index (`uq_live_request_per_item` on `(LOWER(TRIM(order_number)), LOWER(TRIM(item_name))) WHERE status NOT IN ('Rejected', 'Completed') AND deleted_at IS NULL`).
-* **Pooled vs Direct Connections:** Application queries use Neon's pooled `DATABASE_URL`, while Knex CLI migrations use `DATABASE_URL_UNPOOLED` directly.
-* **Dedicated Transition Endpoint (`POST /api/requests/:id/transition`):** Separating lifecycle transitions from `PATCH /api/requests/:id` keeps state-machine and resolution validation explicit and prevents accidental status overwrites.
-* **Consistent JSON Errors:** Refused actions return appropriate HTTP status codes (`400`, `404`, `409`, `422`) with `{ error: { code, message, details? } }`, and the frontend surfaces every error directly in the UI.
-* **Server-Side Querying:** Search (`q` across customer, order number, and reference), status/reason filters, sorting, and pagination all run in PostgreSQL via Knex.
+* **All 5 business rules checked on the server:** Status changes, approval/refund rules, duplicate active requests, locked edits after a decision, and soft-delete rules are all checked in `backend/services/requestService.js`. To stop duplicate active requests for the same order and item even if two requests happen at the same time, I also added a partial unique index (`uq_live_request_per_item` on `(LOWER(TRIM(order_number)), LOWER(TRIM(item_name)))` where `status NOT IN ('Rejected', 'Completed') AND deleted_at IS NULL`).
 
----
+* **Separate endpoint for status changes (`POST /api/requests/:id/transition`):** Moving a request to a new status is handled in its own route instead of `PATCH /api/requests/:id`. This keeps status and refund checks separate from editing customer or item details.
+
+* **Clear JSON errors and database-level filtering:** When an action is not allowed, the API returns a proper HTTP status code (`400`, `404`, `409`, `422`) with `{ error: { code, message, details? } }`, and the UI shows that error to the user. Search (`q` across customer, order number, and reference), filters, sorting, and pagination all run directly in PostgreSQL through Knex.
 
 ## Assumptions
 
-* **Currency (`₹` INR):** Considering the customer base is in India, refund amounts are recorded and displayed in Indian Rupees (`₹`).
-* **Customer Contact Validation:** New and edited requests validate `customer_contact` as a `@gmail.com` email address.
-* **Reference Format:** System-generated references use `RD-${1000 + id}` assigned atomically inside the creation transaction.
+* **Currency:** Refund amounts are in Indian Rupees (`₹`).
 
----
+* **Customer contact:** New and edited requests check that `customer_contact` is a `@gmail.com` email address.
 
-## Status & Time Spent
+* **Reference IDs:** Each request gets a reference like `RD-1001` (`RD-${1000 + id}`) right after it is created inside the same transaction.
 
-* **Completed:** Database schema, migrations, seed script (35 requests + 26 notes), Express REST API with all 5 business rules enforced, responsive Next.js + Tailwind UI (down to `375px`), and live deployment on Vercel + Render + Neon.
-* **Time Spent:** ~4.5 hours.
+## What Is Done, What Is Next & Time Spent
+
+* **Done:** Two-table PostgreSQL schema and migrations, seed script (35 requests and 26 notes), Express API with all 5 business rules enforced, server-side search/filter/sort/pagination, responsive UI that works down to `375px`, and live deployment on Vercel, Render, and Neon.
+
+* **Time spent:** \~5 hours.
